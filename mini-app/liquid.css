@@ -1,7 +1,6 @@
 /* Qora Liquid Glass. styles.css dan KEYIN ulanadi */
 html:root:root {
   color-scheme:dark;
-  scrollbar-width:none;
   --bg:#000;
   --surface:rgba(255,255,255,.07);
   --surface-raised:rgba(255,255,255,.11);
@@ -16,10 +15,6 @@ html:root:root {
   --lens:linear-gradient(160deg,rgba(255,255,255,.28),rgba(255,255,255,.1));
   background:#000;
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,"Segoe UI",sans-serif;
-}
-
-html:root:root::-webkit-scrollbar {
-  display:none;
 }
 
 html:root:root body {
@@ -494,4 +489,40 @@ html:root:root .league-filter-trigger {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
+}
+/* Jamoa: logotip ustida, to'liq nom ostida */
+html:root:root .match-card .teams {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+html:root:root .match-card .team,
+html:root:root .match-card .team.away {
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 7px;
+  text-align: center;
+}
+html:root:root .match-card .team-logo,
+html:root:root .match-card .team-placeholder {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+}
+html:root:root .match-card .team-name {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  text-align: center;
+  overflow-wrap: break-word;
+  font-size: 13px;
+  line-height: 1.25;
+}
+html:root:root .match-card .score {
+  align-self: start;
+  margin-top: 6px;
 }
