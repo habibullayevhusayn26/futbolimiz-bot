@@ -1,0 +1,497 @@
+/* Qora Liquid Glass. styles.css dan KEYIN ulanadi */
+html:root:root {
+  color-scheme:dark;
+  scrollbar-width:none;
+  --bg:#000;
+  --surface:rgba(255,255,255,.07);
+  --surface-raised:rgba(255,255,255,.11);
+  --text:#f5f5f7;
+  --muted:#98989f;
+  --accent:#0a84ff;
+  --accent-text:#fff;
+  --line:rgba(255,255,255,.12);
+  --live:#ff453a;
+  --glass:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.045) 45%,rgba(255,255,255,.075));
+  --edge:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.06),0 10px 30px rgba(0,0,0,.45);
+  --lens:linear-gradient(160deg,rgba(255,255,255,.28),rgba(255,255,255,.1));
+  background:#000;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,"Segoe UI",sans-serif;
+}
+
+html:root:root::-webkit-scrollbar {
+  display:none;
+}
+
+html:root:root body {
+  background:#000;
+  color:var(--text);
+  -webkit-font-smoothing:antialiased;
+}
+
+html:root:root body::before {
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:radial-gradient(60% 38% at 0% 0%,rgba(10,132,255,.30),transparent 70%),radial-gradient(55% 35% at 100% 28%,rgba(191,90,242,.20),transparent 70%),radial-gradient(70% 40% at 30% 100%,rgba(48,209,88,.16),transparent 70%);
+}
+
+html:root:root .app-shell {
+  padding-bottom:calc(104px + env(safe-area-inset-bottom));
+}
+
+html:root:root .brand-logo {
+  filter:brightness(0) invert(1);
+}
+
+html:root:root .live-banner,
+html:root:root .match-card,
+html:root:root .standings-card,
+html:root:root .profile-card,
+html:root:root .profile-section,
+html:root:root .detail-section,
+html:root:root .detail-hero,
+html:root:root .league-select-wrap,
+html:root:root .stream-empty,
+html:root:root .empty-state {
+  background:var(--glass);
+  border:1px solid var(--line);
+  border-radius:26px;
+  box-shadow:var(--edge);
+  color:var(--text);
+}
+
+html:root:root .empty-state,
+html:root:root .stream-empty {
+  color:var(--muted);
+}
+
+html:root:root .refresh-button,
+html:root:root .profile-button,
+html:root:root .date-step,
+html:root:root .today-button,
+html:root:root .detail-back-button,
+html:root:root .detail-close-button,
+html:root:root .profile-theme-button,
+html:root:root .stream-choice,
+html:root:root .notify-toggle,
+html:root:root #match-date {
+  background:var(--glass);
+  border:1px solid var(--line);
+  border-radius:999px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2);
+  color:#fff;
+}
+
+html:root:root .refresh-button::before,
+html:root:root .date-step::before,
+html:root:root .today-button::before,
+html:root:root .filter-tab::before {
+  display:none;
+}
+
+html:root:root .refresh-button,
+html:root:root .profile-button {
+  width:44px;
+  height:44px;
+  flex:0 0 44px;
+}
+
+html:root:root #match-date {
+  color-scheme:dark;
+  text-align:center;
+}
+
+html:root:root .today-button {
+  color:#64b5ff;
+}
+
+html:root:root .view-tabs {
+  position:fixed;
+  z-index:30;
+  left:50%;
+  bottom:calc(12px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);
+  width:min(calc(100% - 28px),460px);
+  margin:0;
+  padding:6px;
+  gap:4px;
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:999px;
+  background:rgba(30,30,34,.55);
+  box-shadow:var(--edge);
+  backdrop-filter:blur(28px) saturate(1.8);
+  -webkit-backdrop-filter:blur(28px) saturate(1.8);
+}
+
+html:root:root .view-tab {
+  min-height:50px;
+  border:0;
+  border-radius:999px;
+  background:transparent;
+  box-shadow:none;
+  color:#c7c7cc;
+  transition:background .25s,transform .25s;
+}
+
+html:root:root .view-tab.active {
+  background:var(--lens);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(255,255,255,.15);
+  color:#64b5ff;
+}
+
+html:root:root .filter-tabs,
+html:root:root .detail-tabs {
+  background:rgba(255,255,255,.07);
+  border:1px solid var(--line);
+  border-radius:999px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1);
+}
+
+html:root:root .filter-tab,
+html:root:root .detail-tab {
+  background:transparent;
+  border:1px solid transparent;
+  border-radius:999px;
+  box-shadow:none;
+  color:#aeaeb2;
+}
+
+html:root:root .filter-tab.active,
+html:root:root .detail-tab.active {
+  background:var(--lens);
+  border-color:rgba(255,255,255,.18);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px rgba(0,0,0,.35);
+  color:#fff;
+}
+
+html:root:root .league-filter-icon,
+html:root:root .league-filter-count,
+html:root:root .league-option-mark {
+  background:var(--surface-raised);
+  border:1px solid var(--line);
+  box-shadow:none;
+  color:#64b5ff;
+}
+
+html:root:root .league-filter-icon {
+  border-radius:50%;
+}
+
+html:root:root .league-filter-count {
+  border-radius:999px;
+}
+
+html:root:root .league-filter-caption,
+html:root:root .league-filter-chevron {
+  color:var(--muted);
+}
+
+html:root:root .league-filter-trigger {
+  color:#fff;
+}
+
+html:root:root .league-options {
+  background:rgba(28,28,32,.97);
+  border:1px solid var(--line);
+  border-radius:24px;
+  box-shadow:var(--edge);
+}
+
+html:root:root .league-option {
+  color:#f2f2f7;
+  border-radius:16px;
+}
+
+html:root:root .league-option:hover,
+html:root:root .league-option:focus-visible,
+html:root:root .league-option.selected {
+  background:var(--surface-raised);
+  color:#64b5ff;
+}
+
+html:root:root .league-option.selected .league-option-mark {
+  background:var(--accent);
+  color:#fff;
+}
+
+html:root:root .league-heading-logo,
+html:root:root .league-inline-logo,
+html:root:root .league-option-logo,
+html:root:root .match-league-logo,
+html:root:root .detail-league-logo {
+  background:#fff;
+  border-radius:50%;
+  padding:2px;
+}
+
+html:root:root .team-logo,
+html:root:root .standing-team img,
+html:root:root .detail-team img,
+html:root:root .stream-team-logo,
+html:root:root .profile-team-logo {
+  filter:drop-shadow(0 0 1px rgba(255,255,255,.8));
+}
+
+html:root:root .live-banner {
+  border-radius:999px;
+  border-color:rgba(255,69,58,.35);
+  background:linear-gradient(100deg,rgba(255,69,58,.28),rgba(255,255,255,.05));
+  color:#ffd1ce;
+}
+
+html:root:root .live-count {
+  border-radius:999px;
+  background:var(--live);
+  color:#fff;
+}
+
+html:root:root .notification-hint {
+  color:var(--muted);
+}
+
+html:root:root .notification-hint .hint-icon {
+  color:#64b5ff;
+}
+
+html:root:root .league-heading {
+  color:#d1d1d6;
+}
+
+html:root:root .match-card {
+  padding:16px;
+}
+
+html:root:root .match-card.broadcast-live {
+  border-color:rgba(48,209,88,.45);
+}
+
+html:root:root .match-card.live {
+  border-color:rgba(255,69,58,.5);
+  background:radial-gradient(90% 100% at 0% 0%,rgba(255,69,58,.2),transparent 65%),var(--glass);
+  box-shadow:var(--edge);
+}
+
+html:root:root .match-card.selected-match {
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(10,132,255,.25),var(--edge);
+}
+
+html:root:root .team-logo,
+html:root:root .team-placeholder {
+  width:34px;
+  height:34px;
+  flex-basis:34px;
+}
+
+html:root:root .team-name {
+  font-size:13px;
+}
+
+html:root:root .score {
+  min-width:62px;
+  padding:5px 10px;
+  border-radius:999px;
+  background:rgba(255,255,255,.09);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+  font-size:20px;
+  font-variant-numeric:tabular-nums;
+}
+
+html:root:root .score.scheduled {
+  color:#d1d1d6;
+  font-size:13px;
+}
+
+html:root:root .venue,
+html:root:root .footer,
+html:root:root .standings-season {
+  color:var(--muted);
+}
+
+html:root:root .match-state.live,
+html:root:root .detail-status.live {
+  color:#ff6961;
+}
+
+html:root:root .match-stream-tag,
+html:root:root .stream-viewer-count {
+  color:#5ee27f;
+}
+
+html:root:root .notify-toggle {
+  border-radius:50%;
+  color:#aeaeb2;
+}
+
+html:root:root .notify-toggle.active {
+  background:rgba(10,132,255,.28);
+  border-color:rgba(10,132,255,.6);
+  color:#64b5ff;
+}
+
+html:root:root .skeleton {
+  border:1px solid var(--line);
+  border-radius:26px;
+  background:linear-gradient(100deg,#111114 20%,#232328 40%,#111114 60%);
+  background-size:200% 100%;
+}
+
+html:root:root .standings-heading {
+  border-color:var(--line);
+}
+
+html:root:root .standings-heading>span,
+html:root:root .profile-section-heading>span {
+  background:rgba(10,132,255,.22);
+  color:#8ac7ff;
+  border-radius:999px;
+}
+
+html:root:root .standings-table thead th {
+  background:rgba(255,255,255,.05);
+  border-color:var(--line);
+  color:var(--muted);
+}
+
+html:root:root .standings-table tbody th,
+html:root:root .standings-table tbody td {
+  border-color:var(--line);
+  color:#e5e5ea;
+}
+
+html:root:root .standing-team {
+  color:#fff;
+}
+
+html:root:root .standings-table .points-column,
+html:root:root .standings-table .points-cell,
+html:root:root .standings-table tbody tr:first-child .rank-cell {
+  color:#64b5ff;
+}
+
+html:root:root .detail-hero {
+  padding:18px 14px;
+}
+
+html:root:root .detail-league,
+html:root:root .detail-score,
+html:root:root .event-detail strong,
+html:root:root .event-neutral strong,
+html:root:root .timeline-event {
+  color:#f5f5f7;
+}
+
+html:root:root .detail-score {
+  font-size:32px;
+  font-variant-numeric:tabular-nums;
+}
+
+html:root:root .detail-live-badge {
+  background:var(--surface);
+  border-color:var(--line);
+  color:#d1d1d6;
+}
+
+html:root:root .detail-live-badge.live {
+  background:rgba(255,69,58,.22);
+  border-color:rgba(255,69,58,.5);
+  color:#ff8a82;
+}
+
+html:root:root .detail-empty,
+html:root:root .profile-empty,
+html:root:root .profile-empty-list {
+  background:var(--surface);
+  color:#aeaeb2;
+  border-radius:20px;
+}
+
+html:root:root .profile-empty strong {
+  color:#fff;
+}
+
+html:root:root .detail-error {
+  background:rgba(255,69,58,.14);
+  color:#ffb3ae;
+  border-color:rgba(255,69,58,.35);
+}
+
+html:root:root .event-marker,
+html:root:root .match-stat,
+html:root:root .profile-info-row,
+html:root:root .profile-list li {
+  border-color:var(--line);
+}
+
+html:root:root .stat-values span,
+html:root:root .detail-possession>div:first-child,
+html:root:root .profile-info-row span,
+html:root:root .profile-data-message,
+html:root:root .profile-note {
+  color:var(--muted);
+}
+
+html:root:root .stat-bar,
+html:root:root .possession-bar {
+  background:rgba(255,255,255,.1);
+}
+
+html:root:root .profile-team-logo,
+html:root:root .profile-team-placeholder {
+  background:var(--surface-raised);
+}
+
+html:root:root .combined-pitch {
+  border-radius:22px;
+}
+
+html:root:root .stream-player {
+  border-radius:26px;
+  border-color:var(--line);
+  box-shadow:var(--edge);
+  background:#000;
+}
+
+html:root:root .stream-player.is-fullscreen,
+html:root:root .stream-player:fullscreen {
+  border:0;
+  border-radius:0;
+}
+
+html:root:root .stream-controls {
+  background:rgba(28,28,32,.92);
+}
+
+html:root:root .stream-control-button {
+  border-radius:999px;
+}
+
+html:root:root .stream-play-button {
+  background:#fff;
+  color:#000;
+}
+
+html:root:root .stream-volume {
+  accent-color:#fff;
+}
+
+html:root:root .stream-choice {
+  color:#aeaeb2;
+}
+
+html:root:root .stream-choice.active {
+  background:rgba(48,209,88,.2);
+  border-color:rgba(48,209,88,.55);
+  color:#5ee27f;
+}
+html:root:root body {
+  background: transparent;
+}
+html:root:root .filter-tab:not(.active),
+html:root:root .league-filter-trigger {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
