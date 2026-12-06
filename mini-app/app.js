@@ -19,6 +19,8 @@
   const liveCount = document.getElementById('live-count');
   const updatedAt = document.getElementById('updated-at');
   const dashboard = document.getElementById('dashboard-view');
+  const maintenanceView = document.getElementById('maintenance-view');
+  const maintenanceMessage = document.getElementById('maintenance-message');
   const matchDetail = document.getElementById('match-detail');
   const matchDetailContent = document.getElementById('match-detail-content');
   const detailBackButton = document.getElementById('detail-back-button');
@@ -170,6 +172,31 @@
   function setMessage(message = '', kind = '') {
     statusMessage.textContent = message;
     statusMessage.className = `status-message${kind ? ` ${kind}` : ''}`;
+  }
+
+  function showMaintenance(message) {
+    dashboard.hidden = true;
+    matchDetail.hidden = true;
+    profileView.hidden = true;
+    maintenanceMessage.textContent = message;
+    maintenanceView.hidden = false;
+    document.body.classList.add('service-unavailable');
+  }
+
+  async function checkServiceAvailability() {
+    try {
+      const response = await fetch('/api/mini-app/status', { cache: 'no-store' });
+      const payload = await response.json();
+      if (response.status === 503) {
+        showMaintenance(payload.error);
+        return false;
+      }
+      if (!response.ok) throw new Error(`Service status request failed (${response.status}).`);
+      return payload.enabled !== false;
+    } catch (error) {
+      console.warn('Service availability could not be checked:', error);
+      return true;
+    }
   }
 
   function setImageIconFallback(image, iconName, className) {
@@ -1909,14 +1936,19 @@
     document.body.classList.add('profile-open');
     renderProfile();
   }
-  recordVisit();
-  loadNotificationPreferences();
-  loadScoreboard();
-  if (requestedLiveStream) selectView('stream');
-  else loadLiveStream({ play: false });
-  refreshTimer = window.setInterval(() => {
-    if (isToday(dateInput.value)) loadScoreboard();
-  }, 60_000);
+  async function initializeMiniApp() {
+    if (!(await checkServiceAvailability())) return;
+    recordVisit();
+    loadNotificationPreferences();
+    loadScoreboard();
+    if (requestedLiveStream) selectView('stream');
+    else loadLiveStream({ play: false });
+    refreshTimer = window.setInterval(() => {
+      if (isToday(dateInput.value)) loadScoreboard();
+    }, 60_000);
+  }
+
+  void initializeMiniApp();
   window.addEventListener('beforeunload', () => {
     window.clearInterval(refreshTimer);
     stopLiveStream();

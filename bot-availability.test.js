@@ -65,7 +65,7 @@ test('blocks non-owner admin callbacks while disabled', async () => {
   assert.deepEqual(calls, [['answerCbQuery', 'Bot vaqtincha o‘chirilgan.', { show_alert: true }]]);
 });
 
-test('blocks Mini App pages and APIs while preserving infrastructure routes', () => {
+test('blocks Mini App APIs while preserving the UI and infrastructure routes', () => {
   let enabled = false;
   const middleware = createMiniAppAvailabilityMiddleware({ isEnabled: () => enabled });
   const response = {
@@ -84,12 +84,13 @@ test('blocks Mini App pages and APIs while preserving infrastructure routes', ()
 
   middleware({ path: '/api/mini-app/scoreboard' }, response, () => { continued += 1; });
   assert.equal(response.statusCode, 503);
-  assert.deepEqual(response.body, { ok: false, error: 'Bot vaqtincha o‘chirilgan.' });
+  assert.deepEqual(response.body, { ok: false, error: disabledMessage });
 
   middleware({ path: '/health' }, response, () => { continued += 1; });
-  assert.equal(continued, 1);
-
-  enabled = true;
   middleware({ path: '/mini-app/' }, response, () => { continued += 1; });
   assert.equal(continued, 2);
+
+  enabled = true;
+  middleware({ path: '/api/mini-app/scoreboard' }, response, () => { continued += 1; });
+  assert.equal(continued, 3);
 });

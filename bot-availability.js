@@ -1,4 +1,4 @@
-const disabledMessage = 'Bot vaqtincha o‘chirilgan. VPS serverining oylik hosting to‘lovi amalga oshirilgach, xizmat qayta yoqiladi.';
+const disabledMessage = 'Работа сервиса временно приостановлена в связи с неоплатой ежемесячного обслуживания VPS-сервера. После поступления оплаты доступ к сервису будет восстановлен. Приносим извинения за временные неудобства.';
 
 function isStartCommand(text) {
   return /^\/start(?:@\w+)?(?:\s|$)/i.test(text || '');
@@ -31,12 +31,10 @@ function createBotAvailabilityMiddleware({ isEnabled, isOwner }) {
 
 function createMiniAppAvailabilityMiddleware({ isEnabled }) {
   return (req, res, next) => {
-    const isMiniAppRequest = req.path === '/mini-app' ||
-      req.path.startsWith('/mini-app/') ||
-      req.path === '/api/mini-app' ||
+    const isMiniAppApiRequest = req.path === '/api/mini-app' ||
       req.path.startsWith('/api/mini-app/');
-    if (isEnabled() || !isMiniAppRequest) return next();
-    return res.status(503).json({ ok: false, error: 'Bot vaqtincha o‘chirilgan.' });
+    if (isEnabled() || !isMiniAppApiRequest) return next();
+    return res.status(503).json({ ok: false, error: disabledMessage });
   };
 }
 

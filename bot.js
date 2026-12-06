@@ -258,6 +258,11 @@ app.get('/api/mini-app/live-stream', (req, res) => {
   });
 });
 
+app.get('/api/mini-app/status', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  return res.status(200).json({ enabled: true });
+});
+
 app.post('/api/mini-app/live-stream/viewer', (req, res) => {
   res.set('Cache-Control', 'no-store');
   const viewerId = String(req.body?.viewerId || '');
