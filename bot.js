@@ -7,6 +7,11 @@ const express = require('express');
 const crypto = require('crypto');
 const path = require('path');
 const { Telegraf, Markup, session } = require('telegraf');
+const {
+  createBotAvailabilityMiddleware,
+  createMiniAppAvailabilityMiddleware,
+  disabledMessage
+} = require('./bot-availability');
 
 const mongoConnection = mongoose.connection;
 
@@ -162,7 +167,9 @@ app.use('/api/mini-app', (req, res, next) => {
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   return next();
 });
+app.use(createMiniAppAvailabilityMiddleware({ isEnabled: () => botEnabled }));
 
+let botEnabled = true;
 let soccerLiveStreams = [];
 const activeSoccerStreamViewers = new Map();
 
@@ -837,6 +844,7 @@ async function sendSoccerMatchNotification(event, phase, heading) {
   let deliveredThisPass = 0;
   let failedThisPass = 0;
   for (const user of recipients) {
+    if (!botEnabled) break;
     if (deliveredUserIds.has(user.telegramId) || blockedUserIds.has(user.telegramId)) continue;
     try {
       await bot.telegram.sendMessage(user.telegramId, text, {
@@ -884,6 +892,7 @@ async function notifySoccerMatchUpdates(events) {
   );
 
   for (const event of validEvents) {
+    if (!botEnabled) return;
     const eventKey = getSoccerMatchKey(event);
     const previous = await SoccerMatchState.findOne({ eventKey }).lean();
     const currentHomeScore = String(event.home.score ?? '');
@@ -914,7 +923,7 @@ async function notifySoccerMatchUpdates(events) {
 }
 
 async function pollStartedSoccerMatches() {
-  if (soccerMatchNotificationPollRunning) return;
+  if (!botEnabled || soccerMatchNotificationPollRunning) return;
   soccerMatchNotificationPollRunning = true;
   try {
     const scoreboard = await fetchSoccerScoreboard(getTashkentScoreboardDate());
@@ -1273,7 +1282,7 @@ function isAdmin(ctx) {
 }
 
 function isOwner(ctx) {
-  return Number(ctx.from?.id) === ADMIN_TG_ID || ctx.from?.username?.toLowerCase() === ADMIN_USERNAME;
+  return Number(ctx.from?.id) === ADMIN_TG_ID;
 }
 
 function hasPermission(ctx, permission) {
@@ -1396,6 +1405,16 @@ function inlineButtonLabel(text, entities = []) {
 function adminKeyboard(ctx) {
   const can = (permission) => !ctx || hasPermission(ctx, permission);
   const rows = [];
+  if (isOwner(ctx || {})) {
+    rows.push([{
+      ...Markup.button.callback(
+        botEnabled ? '⏸ Botni vaqtincha o‘chirish' : '▶️ Botni qayta yoqish',
+        'admin:bot_toggle'
+      ),
+      style: botEnabled ? 'danger' : 'success'
+    }]);
+  }
+  if (!botEnabled) return Markup.inlineKeyboard(rows);
   if (can('stats')) rows.push([
     { ...Markup.button.callback('📊 Statistika', 'admin:stats'), style: 'primary' }
   ]);
@@ -1854,6 +1873,7 @@ async function hydrateSettings() {
   }
   data.settings.requiredChannels = configDocument.channels || [];
   data.settings.messages = { ...defaultMessages };
+  botEnabled = configDocument.settings?.botEnabled !== false;
   const savedLiveStreams = configDocument.settings?.liveStreams;
   const savedLiveStream = configDocument.settings?.liveStream;
   soccerLiveStreams = normalizeSavedSoccerLiveStreams(savedLiveStreams, savedLiveStream);
@@ -2106,8 +2126,9 @@ async function sendBroadcast(ctx) {
   }
 
   async function sendToUser(user) {
-    for (let attempt = 0; attempt < 3; attempt += 1) {
+    for (let attempt = 0; attempt < 3 && botEnabled; attempt += 1) {
       await waitForSendSlot();
+      if (!botEnabled) return;
       try {
         await sendBroadcastMessage(user.telegramId, broadcast);
         sent += 1;
@@ -2129,7 +2150,7 @@ async function sendBroadcast(ctx) {
   }
 
   async function worker() {
-    while (nextUserIndex < users.length) {
+    while (botEnabled && nextUserIndex < users.length) {
       const user = users[nextUserIndex];
       nextUserIndex += 1;
       await sendToUser(user);
@@ -2184,6 +2205,13 @@ async function adminStats(ctx) {
 
 async function handleStart(ctx) {
   reset(ctx, true);
+  if (!botEnabled) {
+    if (isOwner(ctx)) activateAdminPanel(ctx);
+    return ctx.reply(
+      isOwner(ctx) ? `Bot hozir o‘chirilgan.\n\n${disabledMessage}` : disabledMessage,
+      replyOptions(adminKeyboard(ctx).reply_markup)
+    );
+  }
   const registration = await ensureUser(ctx);
   if (registration.isNew) {
     try {
@@ -2203,6 +2231,11 @@ bot.use(async (ctx, next) => {
 });
 
 bot.use(session({ store: persistentSessionStore }));
+
+bot.use(createBotAvailabilityMiddleware({
+  isEnabled: () => botEnabled,
+  isOwner
+}));
 
 bot.use(async (ctx, next) => {
   const reply = ctx.reply.bind(ctx);
@@ -3419,6 +3452,24 @@ bot.action('admin:panel', async (ctx) => {
   return ctx.reply('Admin panel', adminKeyboard(ctx));
 });
 
+bot.action('admin:bot_toggle', async (ctx) => {
+  await ctx.answerCbQuery();
+  if (!isOwner(ctx)) return ctx.reply('Bu amalni faqat asosiy admin bajara oladi.');
+
+  const enabled = !botEnabled;
+  await BotConfig.findOneAndUpdate(
+    { configKey: 'main_config' },
+    { $set: { 'settings.botEnabled': enabled } },
+    { upsert: true }
+  );
+  botEnabled = enabled;
+  await logAdminAction(ctx, enabled ? 'bot_enabled' : 'bot_disabled');
+  return ctx.reply(
+    enabled ? 'Bot qayta yoqildi.' : `Bot o‘chirildi.\n\n${disabledMessage}`,
+    replyOptions(adminKeyboard(ctx).reply_markup)
+  );
+});
+
 bot.action('admin:stream', async (ctx) => {
   await ctx.answerCbQuery();
   if (!isAdmin(ctx) || !hasPermission(ctx, 'settings')) return ctx.reply('Ruxsat yo\'q.');
@@ -4190,11 +4241,10 @@ async function startBot() {
     SoccerMatchState.init()
   ]);
 
+  await hydrateSettings();
   const server = app.listen(port, '0.0.0.0', () => {
     console.log(`Express server ${port} portda ishlayapti.`);
   });
-
-  await hydrateSettings();
   await registerMainMenuCommands(bot.telegram);
   await bot.launch({
     allowedUpdates: ['message', 'channel_post', 'callback_query', 'chat_join_request', 'my_chat_member']
