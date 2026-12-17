@@ -1500,7 +1500,11 @@ const DEVELOPER_URL = 'https://t.me/habibullayev_28';
 
 function helpMarkup() {
   return Markup.inlineKeyboard([[
-    { ...Markup.button.url('👨‍💻 Dasturchi', DEVELOPER_URL), style: 'danger' }
+    {
+      ...Markup.button.url('Dasturchi', DEVELOPER_URL),
+      style: 'danger',
+      icon_custom_emoji_id: '5269736426206966523'
+    }
   ]]).reply_markup;
 }
 
