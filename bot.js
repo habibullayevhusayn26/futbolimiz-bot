@@ -1496,6 +1496,14 @@ function replyOptions(replyMarkup) {
   return replyMarkup ? { parse_mode: 'HTML', reply_markup: replyMarkup } : { parse_mode: 'HTML' };
 }
 
+const DEVELOPER_URL = 'https://t.me/habibullayev_28';
+
+function helpMarkup() {
+  return Markup.inlineKeyboard([[
+    { ...Markup.button.url('👨‍💻 Dasturchi', DEVELOPER_URL), style: 'danger' }
+  ]]).reply_markup;
+}
+
 function welcomeMessage(ctx) {
   return configuredMessage('welcome', ctx);
 }
@@ -2336,7 +2344,7 @@ bot.action(/^user_command:(start|app|live|connect|mychats|help|contact_admin)$/,
     }
     if (command === 'connect') return await openJoinRequestChatPicker(ctx);
     if (command === 'mychats') return await showJoinRequestChats(ctx);
-    return await ctx.reply(configuredMessage('help', ctx), replyOptions());
+    return await ctx.reply(configuredMessage('help', ctx), replyOptions(helpMarkup()));
   } finally {
     ctx.reply = originalReply;
   }
@@ -2581,7 +2589,7 @@ bot.command('disconnect', async (ctx) => {
 });
 
 bot.command('mychats', showJoinRequestChats);
-bot.command('help', (ctx) => ctx.reply(configuredMessage('help', ctx), replyOptions()));
+bot.command('help', (ctx) => ctx.reply(configuredMessage('help', ctx), replyOptions(helpMarkup())));
 
 bot.on('channel_post', handleChannelLinkCommand);
 
@@ -3040,7 +3048,7 @@ bot.action('check_subscription', async (ctx) => {
 
 bot.action('help', async (ctx) => {
   await ctx.answerCbQuery();
-  return ctx.reply(configuredMessage('help', ctx), replyOptions());
+  return ctx.reply(configuredMessage('help', ctx), replyOptions(helpMarkup()));
 });
 
 function permissionForCallback(callbackData) {
@@ -4161,7 +4169,7 @@ bot.on('text', async (ctx) => {
     return openJoinRequestChatPicker(ctx);
   }
   if (value === 'Ulangan kanallar ro\'yxati') return showJoinRequestChats(ctx);
-  if (value === 'Yordam') return ctx.reply(configuredMessage('help', ctx), replyOptions());
+  if (value === 'Yordam') return ctx.reply(configuredMessage('help', ctx), replyOptions(helpMarkup()));
   if (step === 'live_stream_title') {
     if (value.toLowerCase() === '/cancel') {
       reset(ctx);
