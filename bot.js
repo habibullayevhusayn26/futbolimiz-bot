@@ -2380,9 +2380,14 @@ bot.on('message', async (ctx, next) => {
     `ID: ${ctx.from.id}`
   ].filter(Boolean).join('\n');
 
+  const replyKeyboard = supportReplyKeyboard(ctx.from.id);
   for (const adminId of adminIds) {
     try {
-      await ctx.telegram.sendMessage(adminId, senderLabel, { protect_content: false });
+      const labelMessage = await ctx.telegram.sendMessage(adminId, senderLabel, {
+        protect_content: false,
+        ...replyKeyboard
+      });
+      rememberSupportMessage(adminId, labelMessage.message_id, ctx.from.id);
     } catch (error) {
       console.error(`Could not send user identity to admin ${adminId}:`, error.response?.description || error.message);
     }
@@ -2414,6 +2419,7 @@ bot.on('message', async (ctx, next) => {
     }
 
     delivered += 1;
+    rememberSupportMessage(adminId, forwardedMessageId, ctx.from.id);
     try {
       await ctx.telegram.pinChatMessage(adminId, forwardedMessageId, {
         disable_notification: true
@@ -2431,6 +2437,91 @@ bot.on('message', async (ctx, next) => {
     return ctx.reply('Xabaringiz barcha faol adminlarga yuborildi va admin chatlarida pin qilindi.');
   }
   return ctx.reply(`Xabar ${delivered} ta faol admin chatiga yuborildi; ${pinned} tasida pin qilindi.`);
+});
+
+const supportMessageTargets = new Map();
+const SUPPORT_MESSAGE_TARGET_LIMIT = 5000;
+
+function supportReplyKeyboard(userId) {
+  return Markup.inlineKeyboard([[
+    Markup.button.callback('✍️ Javob yozish', `support:reply:${userId}`)
+  ]]);
+}
+
+function rememberSupportMessage(adminId, messageId, userId) {
+  if (!messageId) return;
+  supportMessageTargets.set(`${adminId}:${messageId}`, Number(userId));
+  if (supportMessageTargets.size > SUPPORT_MESSAGE_TARGET_LIMIT) {
+    supportMessageTargets.delete(supportMessageTargets.keys().next().value);
+  }
+}
+
+function supportTargetFromReply(ctx) {
+  const replied = ctx.message?.reply_to_message;
+  if (!replied) return null;
+  const mapped = supportMessageTargets.get(`${ctx.chat.id}:${replied.message_id}`);
+  if (mapped) return mapped;
+  const labelMatch = /^Foydalanuvchidan yangi xabar:[\s\S]*\nID: (\d+)$/.exec(replied.text || '');
+  if (labelMatch) return Number(labelMatch[1]);
+  const forwardedUserId = replied.forward_origin?.sender_user?.id || replied.forward_from?.id;
+  if (forwardedUserId && !replied.forward_origin?.sender_user?.is_bot) return Number(forwardedUserId);
+  return null;
+}
+
+bot.action(/^support:reply:(\d+)$/, async (ctx) => {
+  if (!isAdmin(ctx)) {
+    return ctx.answerCbQuery('Ruxsat yo\'q.', { show_alert: true });
+  }
+  await ctx.answerCbQuery();
+  const userId = Number(ctx.match[1]);
+  ctx.session.supportReplyTo = userId;
+  return ctx.telegram.sendMessage(
+    ctx.from.id,
+    `Foydalanuvchiga (ID: ${userId}) yuboriladigan javobni yozing. Matn, rasm, video, ovozli xabar va boshqa turlarni yuborishingiz mumkin.\nBekor qilish: /cancel`,
+    Markup.inlineKeyboard([[Markup.button.callback('❌ Bekor qilish', 'support:cancel')]])
+  );
+});
+
+bot.action('support:cancel', async (ctx) => {
+  await ctx.answerCbQuery();
+  if (ctx.session) delete ctx.session.supportReplyTo;
+  return ctx.telegram.sendMessage(ctx.from.id, 'Javob yozish bekor qilindi.');
+});
+
+// Admin javobi: "Javob yozish" tugmasi orqali yoki foydalanuvchi xabariga Telegram "Reply" qilish orqali.
+bot.on('message', async (ctx, next) => {
+  if (ctx.chat?.type !== 'private' || !ctx.message || !isAdmin(ctx)) return next();
+  const isCommand = /^\//.test(ctx.message.text || '');
+  const pendingTarget = ctx.session?.supportReplyTo;
+  if (pendingTarget && isCommand) {
+    delete ctx.session.supportReplyTo;
+    if (ctx.message.text.trim().toLowerCase() === '/cancel') {
+      return ctx.reply('Javob yozish bekor qilindi.');
+    }
+    return next();
+  }
+  const targetUserId = pendingTarget ||
+    (!isCommand && !ctx.session?.step ? supportTargetFromReply(ctx) : null);
+  if (!targetUserId) return next();
+  if (ctx.session) delete ctx.session.supportReplyTo;
+
+  try {
+    await ctx.telegram.sendMessage(targetUserId, '📩 Admindan javob:');
+    await ctx.telegram.copyMessage(targetUserId, ctx.chat.id, ctx.message.message_id, {
+      ...Markup.inlineKeyboard([[
+        Markup.button.callback('✍️ Adminga javob yozish', 'user_command:contact_admin')
+      ]])
+    });
+  } catch (error) {
+    const reason = error.response?.description || error.message;
+    console.error(`Support reply to user ${targetUserId} failed:`, reason);
+    return ctx.reply(`❌ Javob yuborilmadi (ID: ${targetUserId}): ${reason}`);
+  }
+  await logAdminAction(ctx, 'support_reply', String(targetUserId));
+  return ctx.reply(
+    `✅ Javob foydalanuvchiga yuborildi (ID: ${targetUserId}).`,
+    supportReplyKeyboard(targetUserId)
+  );
 });
 
 bot.command('app', async (ctx) => {
@@ -3947,12 +4038,6 @@ bot.on('video', async (ctx) => {
 
 bot.on('photo', async (ctx) => {
   if (await handleJoinWelcomeMedia(ctx, 'photo', ctx.message.photo.at(-1).file_id)) return;
-  if (isAdmin(ctx) && ctx.session?.step === 'broadcast_media') {
-    ctx.session.broadcast.mediaType = 'photo';
-    ctx.session.broadcast.media = ctx.message.photo.at(-1).file_id;
-    ctx.session.step = 'broadcast_caption';
-    return ctx.reply('Media uchun izoh yuboring:');
-  }
   if (!isAdmin(ctx) || ctx.session?.step !== 'broadcast_media') {
     return ctx.reply('Bu turdagi media xabar qabul qilinmaydi.');
   }
