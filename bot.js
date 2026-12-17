@@ -4347,20 +4347,52 @@ async function startBot() {
   const server = app.listen(port, '0.0.0.0', () => {
     console.log(`Express server ${port} portda ishlayapti.`);
   });
-  await registerMainMenuCommands(bot.telegram);
-  await bot.launch({
-    allowedUpdates: ['message', 'channel_post', 'callback_query', 'chat_join_request', 'my_chat_member']
-  });
+  httpServer = server;
+  try {
+    await registerMainMenuCommands(bot.telegram);
+  } catch (error) {
+    console.error('Menu commands registration failed:', error.response?.description || error.message);
+  }
   startSoccerMatchNotificationPolling();
-  console.log('Movie bot ishga tushdi.');
+  void runTelegramPolling();
 
   return server;
+}
+
+let shuttingDown = false;
+let httpServer = null;
+
+// Telegraf 4.16 da bot.launch() faqat polling to'xtaganda tugaydi va tarmoq xatosi
+// (ECONNRESET) yoki 409 Conflict (deploy paytida eski nusxa hali ishlayotgan bo'lsa)
+// bo'lsa butunlay to'xtaydi. Shuning uchun polling uzilsa, qayta ulanamiz.
+async function runTelegramPolling() {
+  let attempt = 0;
+  while (!shuttingDown) {
+    attempt += 1;
+    try {
+      await bot.launch({
+        allowedUpdates: ['message', 'channel_post', 'callback_query', 'chat_join_request', 'my_chat_member']
+      }, () => {
+        attempt = 0;
+        console.log('Movie bot ishga tushdi: Telegramga ulandi, polling boshlanmoqda.');
+      });
+      if (shuttingDown) return;
+      console.error('Telegram polling kutilmaganda to\'xtadi.');
+    } catch (error) {
+      if (shuttingDown) return;
+      console.error('Telegram polling xatosi:', error.response?.description || error.message);
+    }
+    const delayMs = Math.min(30000, 3000 * Math.max(1, attempt));
+    console.log(`Telegram polling ${Math.round(delayMs / 1000)} soniyadan so'ng qayta ishga tushiriladi.`);
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
 }
 
 if (require.main === module) {
   startBot().catch((error) => {
     console.error('Bot startup failed:', error);
-    process.exitCode = 1;
+    // Render jarayonni qayta ishga tushirishi uchun to'liq chiqamiz (yarim ishlab qolmasin).
+    process.exit(1);
   });
 }
 
@@ -4400,13 +4432,16 @@ module.exports = {
   verifyMiniAppInitData
 };
 
-process.once('SIGINT', async () => {
+async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`${signal} qabul qilindi, bot to'xtatilmoqda...`);
   clearInterval(soccerMatchNotificationTimer);
-  bot.stop('SIGINT');
-  await mongoose.disconnect();
-});
-process.once('SIGTERM', async () => {
-  clearInterval(soccerMatchNotificationTimer);
-  bot.stop('SIGTERM');
-  await mongoose.disconnect();
-});
+  try { bot.stop(signal); } catch {}
+  try { httpServer?.close(); } catch {}
+  try { await mongoose.disconnect(); } catch {}
+  process.exit(0);
+}
+
+process.once('SIGINT', () => void shutdown('SIGINT'));
+process.once('SIGTERM', () => void shutdown('SIGTERM'));
